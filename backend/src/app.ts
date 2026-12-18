@@ -7,6 +7,7 @@ import adminAuthRouter from './routes/adminAuth';
 import adminGraphRouter from './routes/adminGraph';
 import adminLocationStopsRouter from './routes/adminLocationStops';
 import adminMediaRouter from './routes/adminMedia';
+import adminSeasonalRouter from './routes/adminSeasonal';
 import displayRouter from './routes/display';
 import healthRouter from './routes/health';
 
@@ -29,6 +30,7 @@ export function createApp(): Express {
   app.use('/api', adminLocationStopsRouter);
   app.use('/api', adminGraphRouter);
   app.use('/api', adminMediaRouter);
+  app.use('/api', adminSeasonalRouter);
 
   if (process.env.NODE_ENV === 'production') {
     const publicDir = path.join(__dirname, '..', 'public');

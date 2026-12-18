@@ -51,6 +51,18 @@
   font-variant-numeric: tabular-nums;
 }
 
+.display-stage {
+  flex: 1;
+  min-height: 0;
+  position: relative;
+  display: flex;
+  flex-direction: column;
+}
+
+.display-stage--seasonal .display-grid {
+  padding-bottom: calc(clamp(24px, 3vh, 48px) + var(--season-ground, 0px));
+}
+
 .display-grid {
   flex: 1;
   min-height: 0;

@@ -69,6 +69,34 @@ export interface EventsResponse {
   events: CalendarEvent[];
 }
 
+export type Season = 'christmas' | 'easter';
+
+export type ManualSeason = Season | 'none';
+
+export interface SeasonalSettings {
+  autoEnabled: boolean;
+  // Forces a season's animation regardless of date; 'none' leaves it to
+  // the automatic trigger (if enabled).
+  manualSeason: ManualSeason;
+}
+
+// Calendar dates (YYYY-MM-DD, Europe/Berlin), inclusive.
+export interface SeasonWindow {
+  start: string;
+  end: string;
+}
+
+export interface SeasonalStatus extends SeasonalSettings {
+  activeSeason: Season | null;
+  activeSource: 'manual' | 'automatic' | null;
+  // The current window if one is running, otherwise the next upcoming one.
+  windows: Record<Season, SeasonWindow>;
+}
+
+export interface SeasonResponse {
+  season: Season | null;
+}
+
 export interface FacilityLocation {
   address: string;
   lat: number | null;

@@ -60,6 +60,12 @@ export const configSchema = z.object({
     itemDurationSeconds: z.number().int().positive(),
     items: z.array(mediaItemSchema),
   }),
+  seasonal: z
+    .object({
+      autoEnabled: z.boolean(),
+      manualSeason: z.enum(['none', 'christmas', 'easter']),
+    })
+    .default({ autoEnabled: true, manualSeason: 'none' }),
 });
 
 export type AppConfig = z.infer<typeof configSchema>;
@@ -89,4 +95,5 @@ export const defaultConfig: AppConfig = {
     itemDurationSeconds: 8,
     items: [],
   },
+  seasonal: { autoEnabled: true, manualSeason: 'none' },
 };

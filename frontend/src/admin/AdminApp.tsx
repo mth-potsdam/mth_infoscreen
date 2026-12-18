@@ -8,6 +8,7 @@ import EventsIntervalPage from './EventsIntervalPage';
 import GraphSettingsPage from './GraphSettingsPage';
 import LocationStopsPage from './LocationStopsPage';
 import MediaPage from './MediaPage';
+import SeasonalAnimationsPage from './SeasonalAnimationsPage';
 import TransitIntervalPage from './TransitIntervalPage';
 
 export default function AdminApp() {
@@ -28,6 +29,7 @@ export default function AdminApp() {
         <Route path="events-interval" element={<EventsIntervalPage />} />
         <Route path="media" element={<MediaPage />} />
         <Route path="display-durations" element={<DisplayDurationsPage />} />
+        <Route path="seasonal" element={<SeasonalAnimationsPage />} />
       </Route>
     </Routes>
   );

@@ -1,10 +1,11 @@
 import { useEffect, useRef, useState } from 'react';
-import { useSlideshow } from '../api/queries';
+import { useSeason, useSlideshow } from '../api/queries';
 import DeparturesPanel from './DeparturesPanel';
 import './display.css';
 import DisplayFooter from './DisplayFooter';
 import DisplayHeader from './DisplayHeader';
 import EventsPanel from './EventsPanel';
+import SeasonalLayer from './seasonal/SeasonalLayer';
 import SlideshowOverlay from './SlideshowOverlay';
 import './slideshow.css';
 
@@ -12,6 +13,7 @@ type Phase = 'normal' | 'slideshow';
 
 export default function DisplayPage() {
   const { data: slideshow } = useSlideshow();
+  const season = useSeason().data?.season ?? null;
   const items = slideshow?.items ?? [];
   // Effects below read from this ref instead of closing over `items`
   // directly, so a background refetch that leaves the list unchanged never
@@ -75,9 +77,17 @@ export default function DisplayPage() {
   return (
     <div className="display-page">
       <DisplayHeader />
-      <div className="display-grid">
-        <DeparturesPanel />
-        <EventsPanel />
+      <div
+        className={`display-stage${season ? ` display-stage--seasonal display-stage--${season}` : ''}`}
+      >
+        <div className="display-grid">
+          <DeparturesPanel />
+          <EventsPanel />
+        </div>
+        {season && (
+          // Keyed so switching seasons starts the new animation fresh.
+          <SeasonalLayer key={season} season={season} paused={phase === 'slideshow'} />
+        )}
       </div>
       <DisplayFooter />
       {phase === 'slideshow' && currentItem && (

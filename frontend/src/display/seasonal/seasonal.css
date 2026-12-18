@@ -1,0 +1,133 @@
+/* Height the panels keep free at the bottom for the season's ground
+   (snow bank / meadow). Christmas must match maxGroundHeight() in
+   ChristmasAnimation.tsx. */
+.display-stage--christmas {
+  --season-ground: clamp(18px, 6vh, 70px);
+}
+
+.display-stage--easter {
+  --season-ground: calc(clamp(70px, 12vh, 140px) * 0.75);
+}
+
+.seasonal-layer {
+  position: absolute;
+  inset: 0;
+  z-index: 5;
+  overflow: hidden;
+  pointer-events: none;
+}
+
+.christmas__canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+
+.santa {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: clamp(200px, 19vw, 360px);
+  visibility: hidden;
+  will-change: transform;
+}
+
+.santa__svg {
+  display: block;
+  width: 100%;
+  height: auto;
+  filter: drop-shadow(0 4px 6px rgba(0, 40, 40, 0.15));
+}
+
+.santa__legs {
+  transform-box: fill-box;
+  transform-origin: top center;
+  animation: santa-gallop 0.36s ease-in-out infinite alternate;
+}
+
+.santa__legs--back {
+  animation-delay: -0.18s;
+}
+
+@keyframes santa-gallop {
+  from {
+    transform: rotate(-16deg);
+  }
+  to {
+    transform: rotate(16deg);
+  }
+}
+
+.easter-scene {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: clamp(70px, 12vh, 140px);
+}
+
+.easter-meadow {
+  position: absolute;
+  left: 0;
+  bottom: 0;
+  display: block;
+}
+
+.easter-egg {
+  position: absolute;
+  transform: translateX(-50%) rotate(var(--tilt));
+  transition:
+    transform 0.45s ease-in,
+    opacity 0.45s ease-in;
+  animation: easter-egg-pop 0.5s cubic-bezier(0.34, 1.56, 0.64, 1) backwards;
+}
+
+.easter-egg--collected {
+  transform: translateX(-50%) translateY(-90%) rotate(var(--tilt)) scale(0.3);
+  opacity: 0;
+}
+
+@keyframes easter-egg-pop {
+  from {
+    transform: translateX(-50%) rotate(var(--tilt)) scale(0);
+  }
+  to {
+    transform: translateX(-50%) rotate(var(--tilt)) scale(1);
+  }
+}
+
+.easter-egg__svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+.easter-rabbit {
+  position: absolute;
+  left: 0;
+  visibility: hidden;
+  will-change: transform;
+}
+
+.easter-rabbit__svg {
+  display: block;
+  width: 100%;
+  height: auto;
+  overflow: visible;
+}
+
+.easter-rabbit__ears {
+  transform-box: fill-box;
+  transform-origin: bottom center;
+  animation: rabbit-ears 1.6s ease-in-out infinite alternate;
+}
+
+@keyframes rabbit-ears {
+  from {
+    transform: rotate(-3deg);
+  }
+  to {
+    transform: rotate(4deg);
+  }
+}

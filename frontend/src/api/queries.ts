@@ -9,6 +9,9 @@ import type {
   GraphSite,
   MediaItem,
   NearbyStop,
+  SeasonalSettings,
+  SeasonalStatus,
+  SeasonResponse,
   SlideshowResponse,
   Stop,
   TestConnectionResult,
@@ -353,6 +356,44 @@ export function useSaveSlideshowItemDuration() {
       }),
     onSuccess: () =>
       queryClient.invalidateQueries({ queryKey: ['admin', 'slideshow-item-duration'] }),
+  });
+}
+
+export function useSeason() {
+  return useQuery({
+    queryKey: ['display', 'season'],
+    queryFn: () => api.get<SeasonResponse>('/display/season'),
+    refetchInterval: 60 * 1000,
+    placeholderData: keepPreviousData,
+  });
+}
+
+export function useSeasonalStatus() {
+  return useQuery({
+    queryKey: ['admin', 'seasonal'],
+    queryFn: () => api.get<SeasonalStatus>('/admin/settings/seasonal'),
+  });
+}
+
+export function useSaveSeasonalSettings() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (settings: Partial<SeasonalSettings>) =>
+      api.put<SeasonalStatus>('/admin/settings/seasonal', settings),
+    // Flip the checkbox/radio immediately; the server's response then
+    // fills in the recomputed active season.
+    onMutate: async (settings) => {
+      await queryClient.cancelQueries({ queryKey: ['admin', 'seasonal'] });
+      const previous = queryClient.getQueryData<SeasonalStatus>(['admin', 'seasonal']);
+      if (previous) {
+        queryClient.setQueryData(['admin', 'seasonal'], { ...previous, ...settings });
+      }
+      return { previous };
+    },
+    onError: (_err, _settings, context) => {
+      if (context?.previous) queryClient.setQueryData(['admin', 'seasonal'], context.previous);
+    },
+    onSuccess: (status) => queryClient.setQueryData(['admin', 'seasonal'], status),
   });
 }
 
