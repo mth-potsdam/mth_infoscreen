@@ -69,7 +69,7 @@ export interface EventsResponse {
   events: CalendarEvent[];
 }
 
-export type Season = 'christmas' | 'easter';
+export type Season = 'christmas' | 'newyear' | 'easter';
 
 export type ManualSeason = Season | 'none';
 

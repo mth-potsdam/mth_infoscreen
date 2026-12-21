@@ -17,7 +17,8 @@
   pointer-events: none;
 }
 
-.christmas__canvas {
+.christmas__canvas,
+.seasonal__canvas {
   position: absolute;
   inset: 0;
   width: 100%;

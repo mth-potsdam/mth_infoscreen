@@ -63,7 +63,7 @@ export const configSchema = z.object({
   seasonal: z
     .object({
       autoEnabled: z.boolean(),
-      manualSeason: z.enum(['none', 'christmas', 'easter']),
+      manualSeason: z.enum(['none', 'christmas', 'newyear', 'easter']),
     })
     .default({ autoEnabled: true, manualSeason: 'none' }),
 });

@@ -5,7 +5,7 @@ import { updateConfig } from '../config/configStore';
 import { asyncHandler } from '../lib/asyncHandler';
 import { getSeasonalStatus } from '../seasons/seasonCalendar';
 
-const MANUAL_SEASONS: ManualSeason[] = ['none', 'christmas', 'easter'];
+const MANUAL_SEASONS: ManualSeason[] = ['none', 'christmas', 'newyear', 'easter'];
 
 const router = Router();
 router.use(requireAdmin);
@@ -26,7 +26,7 @@ router.put(
       return;
     }
     if (manualSeason !== undefined && !MANUAL_SEASONS.includes(manualSeason as ManualSeason)) {
-      res.status(400).json({ error: 'manualSeason muss none, christmas oder easter sein' });
+      res.status(400).json({ error: 'manualSeason muss none, christmas, newyear oder easter sein' });
       return;
     }
     await updateConfig((cfg) => {

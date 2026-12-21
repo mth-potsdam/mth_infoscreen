@@ -3,12 +3,14 @@ import { useSaveSeasonalSettings, useSeasonalStatus } from '../api/queries';
 
 const SEASON_LABELS: Record<Season, string> = {
   christmas: 'Weihnachten',
+  newyear: 'Neujahr',
   easter: 'Ostern',
 };
 
 const MANUAL_OPTIONS: { value: ManualSeason; label: string }[] = [
   { value: 'none', label: 'Keine manuelle Aktivierung' },
   { value: 'christmas', label: 'Weihnachten jetzt anzeigen' },
+  { value: 'newyear', label: 'Neujahr jetzt anzeigen' },
   { value: 'easter', label: 'Ostern jetzt anzeigen' },
 ];
 
@@ -32,7 +34,8 @@ export default function SeasonalAnimationsPage() {
       <p className="admin-attribution">
         Während Abfahrten und Veranstaltungen angezeigt werden, kann eine saisonale Animation
         eingeblendet werden: zur Weihnachtszeit fallender Schnee mit vorbeifliegendem
-        Weihnachtsmann, zur Osterzeit eine Wiese mit bunten Eiern, die ein Osterhase einsammelt.
+        Weihnachtsmann, zum Jahreswechsel ein Feuerwerk und zur Osterzeit eine Wiese mit bunten
+        Eiern, die ein Osterhase einsammelt.
       </p>
 
       {!data ? (
@@ -63,7 +66,15 @@ export default function SeasonalAnimationsPage() {
           <ul className="admin-season-windows">
             <li>
               Weihnachtszeit: {formatWindow(data.windows.christmas)}
-              <span className="admin-attribution"> (jedes Jahr 17.–26. Dezember)</span>
+              <span className="admin-attribution"> (jedes Jahr 17.–27. Dezember)</span>
+            </li>
+            <li>
+              Jahreswechsel: {formatWindow(data.windows.newyear)}
+              <span className="admin-attribution">
+                {' '}
+                (30. Dezember bis einschließlich zweitem Werktag Mo–Fr im neuen Jahr, Neujahr zählt
+                nicht)
+              </span>
             </li>
             <li>
               Osterzeit: {formatWindow(data.windows.easter)}

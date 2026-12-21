@@ -3,7 +3,8 @@ import { getConfig } from '../config/configStore';
 
 const TIME_ZONE = 'Europe/Berlin';
 const CHRISTMAS_START = '12-17';
-const CHRISTMAS_END = '12-26';
+const CHRISTMAS_END = '12-27';
+const NEW_YEAR_START = '12-30';
 const DAY_MS = 24 * 60 * 60 * 1000;
 
 // en-CA formats as YYYY-MM-DD, so dates compare correctly as plain strings.
@@ -38,9 +39,25 @@ export function easterSunday(year: number): string {
   return isoDate(year, month, day);
 }
 
+// Working days are Monday–Friday; 1 January (Neujahr) is a public holiday
+// and never counts, even on a weekday.
+function secondWorkingDayOfJanuary(year: number): string {
+  let count = 0;
+  for (let day = 2; ; day++) {
+    const date = isoDate(year, 1, day);
+    const weekday = new Date(`${date}T00:00:00Z`).getUTCDay();
+    if (weekday >= 1 && weekday <= 5 && ++count === 2) return date;
+  }
+}
+
+// Keyed by the year the window starts in; the New Year window ends in the
+// following year.
 function windowForYear(season: Season, year: number): SeasonWindow {
   if (season === 'christmas') {
     return { start: `${year}-${CHRISTMAS_START}`, end: `${year}-${CHRISTMAS_END}` };
+  }
+  if (season === 'newyear') {
+    return { start: `${year}-${NEW_YEAR_START}`, end: secondWorkingDayOfJanuary(year + 1) };
   }
   // One week before the Easter holidays (Good Friday) through Easter Monday.
   const easter = easterSunday(year);
@@ -49,8 +66,11 @@ function windowForYear(season: Season, year: number): SeasonWindow {
 
 function currentOrNextWindow(season: Season, today: string): SeasonWindow {
   const year = Number(today.slice(0, 4));
-  const thisYear = windowForYear(season, year);
-  return today <= thisYear.end ? thisYear : windowForYear(season, year + 1);
+  for (const startYear of [year - 1, year]) {
+    const window = windowForYear(season, startYear);
+    if (today <= window.end) return window;
+  }
+  return windowForYear(season, year + 1);
 }
 
 function isWithin(today: string, window: SeasonWindow): boolean {
@@ -62,6 +82,7 @@ export function getSeasonalStatus(now = new Date()): SeasonalStatus {
   const today = berlinDate(now);
   const windows: Record<Season, SeasonWindow> = {
     christmas: currentOrNextWindow('christmas', today),
+    newyear: currentOrNextWindow('newyear', today),
     easter: currentOrNextWindow('easter', today),
   };
 
