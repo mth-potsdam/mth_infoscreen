@@ -1,5 +1,5 @@
-import { useEffect, useRef } from 'react';
-import SantaSleigh from './SantaSleigh';
+import { useEffect, useId, useRef } from 'react';
+import SantaSleigh, { SantaBanner, updateBanner } from './SantaSleigh';
 
 interface Flake {
   x: number;
@@ -8,6 +8,28 @@ interface Flake {
   speed: number;
   phase: number;
   sway: number;
+}
+
+type Edge = 'left' | 'right' | 'top' | 'bottom';
+
+const EDGES: Edge[] = ['left', 'right', 'top', 'bottom'];
+const MAX_TILT_RAD = (45 * Math.PI) / 180;
+
+interface SantaFlight {
+  fromX: number;
+  fromY: number;
+  dx: number;
+  dy: number;
+  // Unit vector perpendicular to the flight line, for the gentle wobble.
+  normalX: number;
+  normalY: number;
+  amplitude: number;
+  angle: number;
+  sleighOnRight: boolean;
+  width: number;
+  height: number;
+  elapsed: number;
+  duration: number;
 }
 
 // Settled snow is tracked as a height per 4px-wide column.
@@ -29,6 +51,8 @@ export default function ChristmasAnimation({ paused }: { paused: boolean }) {
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const santaRef = useRef<HTMLDivElement>(null);
   const controlsRef = useRef<{ start(): void; stop(): void }>();
+  // useId output contains colons, which break url(#…)/href references.
+  const bannerLineId = `santa-banner-${useId().replace(/:/g, '')}`;
 
   useEffect(() => {
     const canvas = canvasRef.current;
@@ -42,7 +66,8 @@ export default function ChristmasAnimation({ paused }: { paused: boolean }) {
     let ground = new Float32Array(0);
     let smoothTimer = 0;
     let santaTimer = FIRST_SANTA_DELAY_S;
-    let santaFlight: Animation | null = null;
+    let santaFlight: SantaFlight | null = null;
+    let bannerTime = 0;
     let frame = 0;
     let last = 0;
     let running = false;
@@ -109,26 +134,83 @@ export default function ChristmasAnimation({ paused }: { paused: boolean }) {
       }
     }
 
+    // Picks a random entry and exit point on two different edges (just
+    // off-screen), so every flight takes a different path — across,
+    // diagonally, or top-to-bottom and back.
     function startSantaFlight() {
-      const dir = Math.random() < 0.5 ? 1 : -1;
-      const sleighWidth = santa!.offsetWidth;
-      const y0 = rand(0.06, 0.3) * height;
-      const amplitude = Math.min(30, height * 0.04);
-      const steps = 24;
-      const keyframes: Keyframe[] = [];
-      for (let s = 0; s <= steps; s++) {
-        const t = s / steps;
-        const x = dir > 0 ? -sleighWidth + t * (width + sleighWidth) : width - t * (width + sleighWidth);
-        const y = y0 + Math.sin(t * Math.PI * 3) * amplitude - t * height * 0.05;
-        keyframes.push({ transform: `translate(${x}px, ${y}px) scaleX(${dir})` });
+      const groupWidth = santa!.offsetWidth;
+      const groupHeight = santa!.offsetHeight;
+      const margin = Math.hypot(groupWidth, groupHeight) / 2 + 10;
+      const pointOn = (edge: Edge) => {
+        switch (edge) {
+          case 'left':
+            return { x: -margin, y: rand(0.08, 0.8) * height };
+          case 'right':
+            return { x: width + margin, y: rand(0.08, 0.8) * height };
+          case 'top':
+            return { x: rand(0.1, 0.9) * width, y: -margin };
+          case 'bottom':
+            return { x: rand(0.1, 0.9) * width, y: height + margin };
+        }
+      };
+
+      let from = pointOn('left');
+      let to = pointOn('right');
+      for (let attempt = 0; attempt < 10; attempt++) {
+        const entry = EDGES[Math.floor(Math.random() * EDGES.length)];
+        const exits = EDGES.filter((edge) => edge !== entry);
+        from = pointOn(entry);
+        to = pointOn(exits[Math.floor(Math.random() * exits.length)]);
+        // Skip paths that only clip a corner.
+        if (Math.hypot(to.x - from.x, to.y - from.y) > Math.min(width, height) * 0.9 + 2 * margin) break;
       }
+
+      const dx = to.x - from.x;
+      const dy = to.y - from.y;
+      const distance = Math.hypot(dx, dy);
+      const sleighOnRight = dx >= 0;
+      // Tilt the nose along the direction of travel, but never more than
+      // 45°, so even a near-vertical flight looks like a dive, not a fall.
+      let angle = Math.atan2(dy, dx) - (sleighOnRight ? 0 : Math.PI);
+      while (angle > Math.PI) angle -= 2 * Math.PI;
+      while (angle < -Math.PI) angle += 2 * Math.PI;
+      angle = Math.max(-MAX_TILT_RAD, Math.min(MAX_TILT_RAD, angle));
+
+      santa!.classList.toggle('santa--left', !sleighOnRight);
+      santaFlight = {
+        fromX: from.x,
+        fromY: from.y,
+        dx,
+        dy,
+        normalX: -dy / distance,
+        normalY: dx / distance,
+        amplitude: Math.min(30, height * 0.04),
+        angle,
+        sleighOnRight,
+        width: groupWidth,
+        height: groupHeight,
+        elapsed: 0,
+        duration: distance / Math.max(160, width / 7),
+      };
+      moveSanta(0);
       santa!.style.visibility = 'visible';
-      santaFlight = santa!.animate(keyframes, { duration: Math.max(9000, width * 7) });
-      santaFlight.onfinish = () => {
+    }
+
+    function moveSanta(dt: number) {
+      const flight = santaFlight!;
+      flight.elapsed += dt;
+      bannerTime += dt;
+      const t = Math.min(1, flight.elapsed / flight.duration);
+      const wobble = Math.sin(t * Math.PI * 3) * flight.amplitude;
+      const x = flight.fromX + flight.dx * t + flight.normalX * wobble;
+      const y = flight.fromY + flight.dy * t + flight.normalY * wobble;
+      santa!.style.transform = `translate(${x - flight.width / 2}px, ${y - flight.height / 2}px) rotate(${flight.angle}rad)`;
+      updateBanner(santa!, bannerTime, flight.sleighOnRight);
+      if (t >= 1) {
         santa!.style.visibility = 'hidden';
         santaFlight = null;
         santaTimer = rand(35, 70);
-      };
+      }
     }
 
     function step(dt: number) {
@@ -153,7 +235,9 @@ export default function ChristmasAnimation({ paused }: { paused: boolean }) {
         smoothGround();
       }
 
-      if (!santaFlight) {
+      if (santaFlight) {
+        moveSanta(dt);
+      } else {
         santaTimer -= dt;
         if (santaTimer <= 0) startSantaFlight();
       }
@@ -218,13 +302,11 @@ export default function ChristmasAnimation({ paused }: { paused: boolean }) {
         if (running) return;
         running = true;
         last = performance.now();
-        santaFlight?.play();
         frame = requestAnimationFrame(tick);
       },
       stop() {
         running = false;
         cancelAnimationFrame(frame);
-        santaFlight?.pause();
       },
     };
 
@@ -236,7 +318,6 @@ export default function ChristmasAnimation({ paused }: { paused: boolean }) {
       running = false;
       cancelAnimationFrame(frame);
       observer.disconnect();
-      santaFlight?.cancel();
       controlsRef.current = undefined;
     };
   }, []);
@@ -250,6 +331,7 @@ export default function ChristmasAnimation({ paused }: { paused: boolean }) {
     <>
       <canvas ref={canvasRef} className="christmas__canvas" />
       <div ref={santaRef} className="santa">
+        <SantaBanner lineId={bannerLineId} />
         <SantaSleigh />
       </div>
     </>

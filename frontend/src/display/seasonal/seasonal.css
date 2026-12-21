@@ -25,19 +25,42 @@
   height: 100%;
 }
 
+/* Banner and sleigh sit side by side: banner trailing on the left when
+   flying right, mirrored order (and a flipped sleigh) when flying left. */
 .santa {
+  --sleigh-w: clamp(200px, 19vw, 360px);
   position: absolute;
   top: 0;
   left: 0;
-  width: clamp(200px, 19vw, 360px);
+  display: flex;
+  align-items: center;
   visibility: hidden;
   will-change: transform;
 }
 
+.santa--left {
+  flex-direction: row-reverse;
+}
+
 .santa__svg {
   display: block;
-  width: 100%;
+  flex: 0 0 auto;
+  width: var(--sleigh-w);
   height: auto;
+  filter: drop-shadow(0 4px 6px rgba(0, 40, 40, 0.15));
+}
+
+.santa--left .santa__svg {
+  transform: scaleX(-1);
+}
+
+/* Same height as the sleigh (viewBox 270×98), so the rope lines up. */
+.santa-banner {
+  display: block;
+  flex: 0 0 auto;
+  width: calc(var(--sleigh-w) * 360 / 270);
+  height: calc(var(--sleigh-w) * 98 / 270);
+  overflow: visible;
   filter: drop-shadow(0 4px 6px rgba(0, 40, 40, 0.15));
 }
 
